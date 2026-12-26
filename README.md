@@ -1,19 +1,24 @@
 # Backlight
 
-A tiny, native Windows control panel for your monitor's brightness, contrast,
-volume, and RGB gains — over DDC/CI, with a tray icon, global hotkeys, and an
-on-screen display. No Electron, no webview: it's a single native Rust binary
-built on [Rune](https://github.com/anomalyco/rune).
+**Backlight is a native, lightweight alternative to
+[Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray)** for
+controlling a monitor's brightness, contrast, volume, and RGB gains over
+DDC/CI — with a tray icon, global hotkeys, and an on-screen display.
 
-It exists because the otherwise-excellent
-[Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) is an Electron
-app and idles around **~400 MB of working set**. Backlight does the same job
-for one monitor in **~19 MB** when sitting in the tray.
+Twinkle Tray is a fine app, but it's Electron-based: a Chromium renderer, a
+GPU process, and friends, idling around **~400 MB of working set** across
+4–5 processes. Backlight has **no Electron and no webview at all** — it's a
+single native Rust binary built on [Rune](https://github.com/anomalyco/rune),
+and it sits in the tray using **~19 MB**. See the
+[comparison below](#how-it-compares-to-twinkle-tray).
 
 ![Backlight window](docs/screenshot-dark.png)
 
 ## Features
 
+- **Native & lightweight** — single-process Rust app on Rune's DX12 renderer;
+  no Electron, no webview, no bundled Chromium (see the
+  [comparison](#how-it-compares-to-twinkle-tray)).
 - **Six sliders** — Brightness, Contrast, Volume, and Red/Green/Blue gains,
   read live from the monitor over DDC/CI.
 - **Tray icon & menu** — click to open, right-click for brightness/volume
@@ -39,21 +44,30 @@ for one monitor in **~19 MB** when sitting in the tray.
 - **Keyboard accessible** — sliders are real `role="slider"` controls: Tab to
   one, arrow keys step, Home/End jump to the ends.
 
-## Memory footprint
+## How it compares to Twinkle Tray
 
-Measured on the development machine (Windows 11, RTX 5060, release build),
-compared with Twinkle Tray on the same machine:
+Memory, measured side by side on the development machine (Windows 11,
+RTX 5060; Backlight 0.1.0 release build, Twinkle Tray 1.17.2). Twinkle Tray
+numbers are summed across all of its processes (main + renderers + GPU);
+Backlight is a single process.
 
-| Scenario | Working set | Private memory |
-| --- | --- | --- |
-| Backlight, tray only (`--minimized`) | **19 MB** | **3.7 MB** |
-| Backlight, window open | 147 MB | 150 MB |
-| Backlight, after close-to-tray | 77 MB | 75 MB |
-| Twinkle Tray, idle | ~403 MB | ~280 MB |
+| State | Backlight working set | Backlight private | Twinkle Tray working set | Twinkle Tray private |
+| --- | ---: | ---: | ---: | ---: |
+| **Idle (in the tray)** | **19 MB** | **3.7 MB** | 408 MB | 283 MB |
+| **Window / panel open** | 147 MB | 150 MB | 507 MB | 324 MB |
 
-The windowed number is mostly the DX12 rendering device; in the tray the GPU
-device is never created (or is released when the window closes), so the
-steady-state cost is a few megabytes.
+In other words, at idle Backlight uses roughly **20× less working set** (and
+~75× less private memory) than Twinkle Tray; even with its window open it's
+about 3.4× lighter. After opening and closing Backlight's window once, tray
+memory settles around 77 MB working set while the OS trims the released GPU
+pages — launched straight into the tray (`--minimized`, the login-item mode)
+it never creates the GPU device at all and stays at ~19 MB.
+
+Why the difference? Backlight's windowed cost is mostly Rune's DX12
+rendering device; in the tray that device is never created (or is released
+on close). Twinkle Tray carries a full Chromium/Electron runtime in every
+state. Backlight trades Twinkle Tray's multi-monitor support and plugin
+ecosystem for staying out of the way — one monitor, one process, no webview.
 
 ## Requirements
 

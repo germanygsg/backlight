@@ -1,0 +1,21 @@
+[package]
+name = "backlight"
+version = "0.1.0"
+edition = "2024"
+description = "Tiny native DDC/CI monitor control panel"
+license = "MIT"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75", default-features = false, features = ["direct-dx12", "full-runtime", "desktop-shell", "text-system-core"] }
+
+[features]
+default = []
+# Headless snapshots and DOM-tree dumps in debug builds (`--snap`, `--tree`, `--scene`).
+devtools = ["rune/devtools"]
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
